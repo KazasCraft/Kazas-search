@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Cache-Control" content="no-store">
+<title>Kazas Searcher</title>
+<style>
+body { font-family: Arial; margin: 0; padding: 0; background: #f4f4f4; }
+header { padding: 10px; background: #222; color: #fff; text-align: center; }
+input { width: 60%; padding: 8px; font-size: 16px; }
+button { padding: 8px 12px; font-size: 16px; }
+#results { max-height: 30vh; overflow-y: auto; text-align: left; margin: 10px; }
+#results a { display: block; margin: 5px 0; color: #0066cc; text-decoration: none; }
+iframe { width: 100%; height: 60vh; border: none; background: white; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Kazas Searcher</h1>
+  <form id="searchForm" autocomplete="off">
+    <input type="text" id="query" placeholder="検索ワード" autocomplete="off" autofocus>
+    <button type="submit">検索</button>
+  </form>
+</header>
+
+<div id="results"></div>
+<iframe id="viewer"></iframe>
+
+<script>
+const form = document.getElementById('searchForm');
+const resultsDiv = document.getElementById('results');
+const iframe = document.getElementById('viewer');
+
+// ページ読み込み時は必ず初期化
+window.addEventListener("load", () => {
+  document.getElementById('query').value = "";
+  resultsDiv.innerHTML = "";
+  iframe.src = "";
+});
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const query = document.getElementById('query').value.trim();
+  if(!query) return;
+
+  resultsDiv.innerHTML = `<p>検索中…</p>`;
+
+  try {
+    const res = await fetch(`https://api.duckduckgo.com/?q=${encodeURIComponent(query)}&format=json&no_redirect=1`);
+    const data = await res.json();
+    const results = data.RelatedTopics.filter(t => t.Text && t.FirstURL);
+    resultsDiv.innerHTML = '';
+    if(results.length === 0) resultsDiv.textContent = '検索結果がありません';
+
+    results.forEach(r => {
+      const a = document.createElement('a');
+      a.href = r.FirstURL;
+      a.textContent = r.Text;
+      a.addEventListener('click', e => {
+        e.preventDefault();
+        iframe.src = r.FirstURL;  // iframe内で表示
+      });
+      resultsDiv.appendChild(a);
+    });
+  } catch(err) {
+    resultsDiv.textContent = '検索に失敗しました';
+  }
+});
+</script>
+</body>
+</html>
